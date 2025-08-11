@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestion Factures</title>
+<style>
+  body{font-family:Arial;background:#f5f5f5;padding:20px;}
+  .card{background:#fff;padding:15px;border-radius:8px;max-width:900px;margin:auto;box-shadow:0 4px 10px rgba(0,0,0,0.1);}
+  table{width:100%;border-collapse:collapse;margin-top:10px;}
+  th,td{border:1px solid #ddd;padding:8px;text-align:center;}
+  th{background:#eee;}
+  .statut-payee{color:green;font-weight:bold;}
+  .statut-nonpayee{color:red;font-weight:bold;}
+  input,select,button{padding:5px;margin:3px;}
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>Gestion & Suivi des Factures</h2>
+  
+  <div>
+    <input id="num" placeholder="N° Facture">
+    <input id="client" placeholder="Client">
+    <input id="date" type="date">
+    <input id="montant" type="number" placeholder="Montant HT">
+    <select id="statut">
+      <option value="Payée">Payée</option>
+      <option value="Non payée">Non payée</option>
+    </select>
+    <input id="r1" type="date" placeholder="1ère relance">
+    <input id="r2" type="date" placeholder="2ème relance">
+    <input id="r3" type="date" placeholder="3ème relance">
+    <input id="r4" type="date" placeholder="4ème relance">
+    <button onclick="ajouterFacture()">Ajouter</button>
+  </div>
+
+  <div>
+    <label>Filtrer par client:</label>
+    <input id="filtreClient" oninput="afficherFactures()">
+    <label>Filtrer par statut:</label>
+    <select id="filtreStatut" onchange="afficherFactures()">
+      <option value="">Tous</option>
+      <option value="Payée">Payée</option>
+      <option value="Non payée">Non payée</option>
+    </select>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>N°</th><th>Client</th><th>Date émission</th>
+        <th>HT</th><th>TVA (10%)</th><th>TTC</th>
+        <th>Statut</th>
+        <th>1ère</th><th>2ème</th><th>3ème</th><th>4ème</th>
+      </tr>
+    </thead>
+    <tbody id="liste"></tbody>
+  </table>
+</div>
+
+<script>
+  const TVA = 0.10;
+
+  function chargerFactures(){
+    return JSON.parse(localStorage.getItem('factures') || '[]');
+  }
+  function sauvegarderFactures(f){
+    localStorage.setItem('factures', JSON.stringify(f));
+  }
+
+  function ajouterFacture(){
+    const factures = chargerFactures();
+    const num = document.getElementById('num').value.trim();
+    const client = document.getElementById('client').value.trim();
+    const date = document.getElementById('date').value;
+    const ht = parseFloat(document.getElementById('montant').value) || 0;
+    const statut = document.getElementById('statut').value;
+    const r1 = document.getElementById('r1').value;
+    const r2 = document.getElementById('r2').value;
+    const r3 = document.getElementById('r3').value;
+    const r4 = document.getElementById('r4').value;
+
+    factures.push({num, client, date, ht, statut, r1, r2, r3, r4});
+    sauvegarderFactures(factures);
+    afficherFactures();
+  }
+
+  function afficherFactures(){
+    const factures = chargerFactures();
+    const filtreClient = document.getElementById('filtreClient').value.toLowerCase();
+    const filtreStatut = document.getElementById('filtreStatut').value;
+
+    const liste = document.getElementById('liste');
+    liste.innerHTML = '';
+
+    factures
+      .filter(f => (!filtreClient || f.client.toLowerCase().includes(filtreClient)))
+      .filter(f => (!filtreStatut || f.statut === filtreStatut))
+      .forEach(f => {
+        const tva = f.ht * TVA;
+        const ttc = f.ht + tva;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${f.num}</td>
+          <td>${f.client}</td>
+          <td>${f.date || ''}</td>
+          <td>${f.ht.toFixed(2)} €</td>
+          <td>${tva.toFixed(2)} €</td>
+          <td>${ttc.toFixed(2)} €</td>
+          <td class="${f.statut === 'Payée' ? 'statut-payee' : 'statut-nonpayee'}">${f.statut}</td>
+          <td>${f.r1 || ''}</td>
+          <td>${f.r2 || ''}</td>
+          <td>${f.r3 || ''}</td>
+          <td>${f.r4 || ''}</td>
+        `;
+        liste.appendChild(tr);
+      });
+  }
+
+  afficherFactures();
+</script>
+</body>
+</html>
